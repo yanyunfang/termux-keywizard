@@ -16,7 +16,7 @@ if os.path.exists(_FIFO_PATH):
     except Exception:
         pass
 
-subprocess.run(["rish", "-c", f"mkfifo {_FIFO_PATH}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+subprocess.run(["rish", "-c", f"rm -f {_FIFO_PATH} && mkfifo {_FIFO_PATH}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 _SHIZUKU_SHOT_SHELL = subprocess.Popen(
     ["rish"],
@@ -46,6 +46,7 @@ class OffsetImg(np.ndarray):
         if obj is None: return
         self._region_offset = getattr(obj, '_region_offset', None)
 
+# _W, _H = map(int, subprocess.check_output(["rish", "-c", "wm size"], text=True).split()[-1].split('x'))
 _W, _H = 1200, 2670
 _RGBA_BUF = np.zeros((_H, _W, 4), dtype=np.uint8)
 _BGR_BUF  = np.zeros((_H, _W, 3), dtype=np.uint8)
@@ -56,14 +57,18 @@ class TimeoutException(Exception):
 def _timeout_handler(signum, frame):
     raise TimeoutException()
 
-def shot():
-    global _RGBA_BUF, _BGR_BUF
+def cap():
     try:
         _SHIZUKU_SHOT_SHELL.stdin.write(f"screencap {_FIFO_PATH}\n")
         _SHIZUKU_SHOT_SHELL.stdin.flush()
-        
+    except Exception as e:
+        pass
+
+def shot():
+    global _RGBA_BUF, _BGR_BUF
+    try:
         signal.signal(signal.SIGALRM, _timeout_handler)
-        signal.alarm(3) 
+        signal.alarm(2) 
         
         try:
             with open(_FIFO_PATH, "rb") as f:
@@ -103,8 +108,9 @@ def shot():
         return _BGR_BUF
 
     except TimeoutException:
-        _SHIZUKU_SHELL.stdin.write("pkill -9 screencap\n")
+        _SHIZUKU_SHELL.stdin.write(f"pkill -9 screencap && rm -f {_FIFO_PATH} && mkfifo {_FIFO_PATH}\n")
         _SHIZUKU_SHELL.stdin.flush()
+        print(f"【截图异常】正在修复")
         return None
     except Exception as e:
         return None
@@ -114,8 +120,10 @@ def shot2(base_img, region=None):
         return None
     if region:
         x, y, rw, rh = region
-        cropped_view = base_img[y:y+rh, x:x+rw].copy()
-        return OffsetImg(cropped_view, offset=(x, y))
+        x1, y1 = max(0, x), max(0, y)
+        x2, y2 = min(x + rw, _W), min(y + rh, _H)
+        cropped_view = base_img[y1:y2, x1:x2].copy()
+        return OffsetImg(cropped_view, offset=(x1, y1))
     return base_img
 
 _CACHE = {}
@@ -157,13 +165,26 @@ def find(scr, tmp, th=THRES, scale=0.5):
 
     res = cv2.matchTemplate(scr_resized, tmp_resized, cv2.TM_CCOEFF_NORMED)
     _, val, _, loc = cv2.minMaxLoc(res)
-    if val > 0.7:
-        print(f"相似度: {val * 100:.2f}%")
-
+    
     if val < th:
         return None
 
-    h_res, w_res, _ = tmp_resized.shape
+    shape_len = len(tmp_resized.shape)
+    h_res, w_res = tmp_resized.shape[:2]
+    
+    matched_sub_img = scr_resized[loc[1]:loc[1]+h_res, loc[0]:loc[0]+w_res]
+    
+    color_diff = cv2.mean(cv2.absdiff(matched_sub_img, tmp_resized))
+    avg_diff = sum(color_diff[:3]) / 3.0 if shape_len == 3 else color_diff[0]
+    
+#    print(f"相似度: {val * 100:.2f}%，{avg_diff:.2f}")
+
+#    max_allowed_diff = 255.0 * (1.0 - th) * th
+    max_allowed_diff = max(5.0, 35.0 - (th - 0.7) * 100)    
+
+    if avg_diff > max_allowed_diff:
+        return None
+
     rel_x = loc[0] + w_res // 2
     rel_y = loc[1] + h_res // 2
 
@@ -177,7 +198,7 @@ def find(scr, tmp, th=THRES, scale=0.5):
         
     return rel_x, rel_y
 
-def tap(x, y, rnd=20):
+def tap(x, y, rnd=30):
     if rnd:
         x += random.randint(-rnd, rnd)
         y += random.randint(-rnd, rnd)
