@@ -6,7 +6,7 @@
 
 #### 3.按照shizuku文档迁移rish与rish.dex到termux
 
-#### 4.配置shizuku与手机开发者选项的无线调试启动shizuku服务
+#### 4.配置shizuku与手机开发者选项的无线调试与usb调试（支持模拟按键），启动shizuku服务
 
 #### 5.termux安装x11-repo与opencv
 ```shell
