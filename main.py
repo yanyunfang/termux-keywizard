@@ -46,8 +46,8 @@ class OffsetImg(np.ndarray):
         if obj is None: return
         self._region_offset = getattr(obj, '_region_offset', None)
 
-# _W, _H = map(int, subprocess.check_output(["rish", "-c", "wm size"], text=True).split()[-1].split('x'))
-_W, _H = 1200, 2670
+_W, _H = map(int, subprocess.check_output(["rish", "-c", "wm size"], text=True).split()[-1].split('x'))
+# _W, _H = 1200, 2670
 _RGBA_BUF = np.zeros((_H, _W, 4), dtype=np.uint8)
 _BGR_BUF  = np.zeros((_H, _W, 3), dtype=np.uint8)
 
