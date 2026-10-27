@@ -33,7 +33,8 @@ h.reg("B", job_B)
 ```
 ##### main.py 识图脚本，包括:
     load()  加载模板图
-    shot()  截图
+    cap()   截图
+    shot()  获取截图
     shot2() 裁剪截图
     find()  截图中寻找模板图
     tap()   带偏移的点击
