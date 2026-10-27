@@ -1,4 +1,4 @@
-## 免root手机按键精灵脚本，基于termux + shizuku，支持Android 11+
+## 免root手机按键精灵脚本，基于termux（opencv） + shizuku（adb），支持Android 11+
 
 #### 1.github 下载安装 termux
 
