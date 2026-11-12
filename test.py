@@ -16,6 +16,7 @@ def job_A(scr, ev_click):
     print(f"识别耗时: {t_end2 - t_end1:.3f}s")
     
     if pos is not None and not ev_click.is_set():
+        ev_click.set()
         t_end3 = time.perf_counter()
         tap(*pos)
         t_end4 = time.perf_counter()
