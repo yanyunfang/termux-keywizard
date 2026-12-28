@@ -93,3 +93,7 @@ rish -c "wm size"
 4）脚本未适配模板图比例自适应识别，更换不同分辨率手机需要重新截取模板图
 
 5）根据业务添加随机延迟time.sleep(random.uniform(0.3, 0.5))
+
+6) 使用脚本执行python test.py即可
+<img width="1200" height="1628" alt="21fe55f32f956e956657a1124d5cc7d6" src="https://github.com/user-attachments/assets/44521775-8a26-4b48-ae58-71c2384bc246" />
+
